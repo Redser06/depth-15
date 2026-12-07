@@ -35,6 +35,7 @@ export interface PlayerEntry {
   isContested?: boolean;
   disputeCount?: number;
   rolledOver?: boolean;
+  updatedAt?: number; // Shared mode: when the owner last saved this record (ms)
   startsAtOtherPos?: number; // Indicates this player is selected as #1 starter in another position
 }
 
@@ -82,6 +83,7 @@ export interface Proposal {
   resolutionNote?: string;
   province?: Province;
   uncapped?: boolean;
+  quorum?: number; // Shared mode: votes needed, fixed when the debate was raised
 }
 
 export interface Member {

@@ -1,0 +1,105 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+
+    // Created by hand in the Firebase console. Decides who may set up the group.
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+    }
+
+    match /groups/{groupId} {
+      function group() { return get(/databases/$(database)/documents/groups/$(groupId)).data; }
+      function memberPath() { return /databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid); }
+      function isMember() { return signedIn() && exists(memberPath()); }
+      function isOwner() { return signedIn() && group().ownerUid == request.auth.uid; }
+      function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+      function myName() { return get(memberPath()).data.name; }
+
+      allow get: if isMember() || isAdmin();
+      allow create: if isAdmin() && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if isOwner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['quorum'])
+        && request.resource.data.quorum is int
+        && request.resource.data.quorum >= 1 && request.resource.data.quorum <= 50;
+
+      match /members/{uid} {
+        allow get: if (signedIn() && request.auth.uid == uid) || isMember();
+        allow list: if isMember();
+        allow create: if signedIn() && request.auth.uid == uid
+          && request.resource.data.name == request.auth.token.get('name', request.auth.token.get('email', 'Member'))
+          && request.resource.data.keys().hasOnly(['name', 'initials', 'role', 'color', 'joinedAt', 'code'])
+          && (
+            (isOwner() && request.resource.data.role == 'owner')
+            || (request.resource.data.role == 'member'
+              && request.resource.data.code == get(/databases/$(database)/documents/groups/$(groupId)/private/invite).data.code)
+          );
+        allow delete: if isOwner() && uid != request.auth.uid;
+      }
+
+      match /private/{docId} {
+        allow read, write: if isOwner();
+      }
+
+      // The squad itself: everyone reads, only the owner writes.
+      match /players/{id} {
+        allow read: if isMember() || isOwner();
+        allow write: if isOwner();
+      }
+      match /state/{id} {
+        allow read: if isMember() || isOwner();
+        allow write: if isOwner();
+      }
+      match /snapshots/{id} {
+        allow read: if isMember() || isOwner();
+        allow write: if isOwner();
+      }
+
+      match /proposals/{id} {
+        allow read: if isMember();
+        allow create: if isMember()
+          && request.resource.data.keys().hasOnly(['type', 'targetPlayerName', 'pos', 'currentValue', 'proposedValue',
+               'rationale', 'province', 'uncapped', 'proposerId', 'proposerName', 'quorum', 'createdAt'])
+          && request.resource.data.type in ['rerate', 'reorder', 'add_player', 'retire', 'add_secondary', 'select_starter', 'transfer']
+          && request.resource.data.proposerId == request.auth.uid
+          && request.resource.data.proposerName == myName()
+          && request.resource.data.quorum == group().quorum
+          && request.resource.data.createdAt == request.time;
+        // The only change ever allowed is the owner closing a debate, once.
+        allow update: if isOwner()
+          && !('closedAt' in resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['closedAt'])
+          && request.resource.data.closedAt == request.time;
+      }
+
+      // Votes and comments are append-only and always signed as yourself.
+      function ownEntry() {
+        return isMember()
+          && request.resource.data.memberId == request.auth.uid
+          && request.resource.data.memberName == myName()
+          && request.resource.data.at == request.time
+          && existsAfter(/databases/$(database)/documents/groups/$(groupId)/proposals/$(request.resource.data.proposalId));
+      }
+
+      match /votes/{id} {
+        allow read: if isMember();
+        allow create: if ownEntry()
+          && request.resource.data.keys().hasOnly(['proposalId', 'memberId', 'memberName', 'choice', 'counterValue', 'rationale', 'at'])
+          && request.resource.data.choice in ['support', 'challenge']
+          && (!('counterValue' in request.resource.data)
+              || (request.resource.data.counterValue is number
+                  && request.resource.data.counterValue >= 0 && request.resource.data.counterValue <= 100))
+          && (!('rationale' in request.resource.data) || request.resource.data.rationale.size() <= 2000);
+      }
+
+      match /comments/{id} {
+        allow read: if isMember();
+        allow create: if ownEntry()
+          && request.resource.data.keys().hasOnly(['proposalId', 'memberId', 'memberName', 'text', 'at'])
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000;
+      }
+    }
+  }
+}

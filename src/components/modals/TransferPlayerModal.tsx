@@ -7,7 +7,7 @@ interface TransferPlayerModalProps {
   onClose: () => void;
   player?: PlayerEntry;
   allPlayers: PlayerEntry[];
-  onTransferDirect: (playerName: string, newProvince: Province, notes?: string) => void;
+  onTransferDirect?: (playerName: string, newProvince: Province, notes?: string) => void;
   onProposeTransfer: (data: {
     targetPlayerName: string;
     pos: number;
@@ -103,7 +103,7 @@ export const TransferPlayerModal: React.FC<TransferPlayerModalProps> = ({
     }
 
     if (immediate) {
-      onTransferDirect(activePlayer.name, targetProvince, rationale.trim());
+      onTransferDirect?.(activePlayer.name, targetProvince, rationale.trim());
     } else {
       onProposeTransfer({
         targetPlayerName: activePlayer.name,
@@ -284,14 +284,14 @@ export const TransferPlayerModal: React.FC<TransferPlayerModalProps> = ({
               <span>Submit Proposal</span>
             </button>
 
-            <button
+            {onTransferDirect && <button
               type="button"
               onClick={() => handleExecuteTransfer(true)}
               className="flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-extrabold bg-[#0D6938] hover:bg-emerald-800 text-white shadow-md transition cursor-pointer flex items-center justify-center gap-1.5"
             >
               <Check className="w-4 h-4" />
               <span>Transfer Immediately</span>
-            </button>
+            </button>}
           </div>
         </div>
       </div>

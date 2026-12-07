@@ -29,7 +29,8 @@ export const ProposalCard: React.FC<ProposalCardProps> = ({
   const [commentText, setCommentText] = useState('');
   const [showAllComments, setShowAllComments] = useState(false);
 
-  const evaluation = evaluateProposal(proposal, 6);
+  const quorum = proposal.quorum ?? 3;
+  const evaluation = evaluateProposal(proposal, quorum * 2);
   const userVote = proposal.votes.find((v) => v.memberId === activeMember.id);
 
   const handleVoteSubmit = (choice: 'support' | 'challenge') => {
@@ -133,7 +134,7 @@ export const ProposalCard: React.FC<ProposalCardProps> = ({
           <div className="flex items-center justify-between text-xs">
             <span className="font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
               <Scale className="w-3.5 h-3.5 text-[#0D6938]" />
-              <span>Quorum &amp; Votes ({proposal.votes.length}/3 votes)</span>
+              <span>Quorum &amp; Votes ({proposal.votes.length}/{quorum} votes)</span>
             </span>
             <span className="text-slate-500 text-[11px] font-mono">
               {evaluation.supports} Supports vs {evaluation.challenges} Challenges

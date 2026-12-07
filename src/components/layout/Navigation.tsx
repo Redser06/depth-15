@@ -11,9 +11,10 @@ import {
   Compass,
   LineChart,
   BookOpen,
+  Settings,
 } from 'lucide-react';
 
-export type TabType = 'chart' | 'pitch' | 'analytics' | 'pub' | 'blog' | 'proposals' | 'contested' | 'movers' | 'vulnerability' | 'rebase' | 'diff';
+export type TabType = 'chart' | 'pitch' | 'analytics' | 'pub' | 'blog' | 'proposals' | 'contested' | 'movers' | 'vulnerability' | 'rebase' | 'diff' | 'squad';
 
 interface NavigationProps {
   currentTab: TabType;
@@ -22,6 +23,7 @@ interface NavigationProps {
   contestedCount: number;
   isRebaseOpen: boolean;
   blogPostsCount?: number;
+  hiddenTabs?: TabType[];
 }
 
 export const Navigation: React.FC<NavigationProps> = ({
@@ -31,6 +33,7 @@ export const Navigation: React.FC<NavigationProps> = ({
   contestedCount,
   isRebaseOpen,
   blogPostsCount,
+  hiddenTabs = [],
 }) => {
   const tabs = [
     { id: 'chart' as TabType, label: '15-Position Chart', icon: LayoutGrid },
@@ -68,7 +71,8 @@ export const Navigation: React.FC<NavigationProps> = ({
       badgeColor: 'bg-amber-500 text-slate-900 animate-pulse',
     },
     { id: 'diff' as TabType, label: 'History & Diff', icon: GitCompare },
-  ];
+    { id: 'squad' as TabType, label: 'Squad Admin', icon: Settings },
+  ].filter((tab) => !hiddenTabs.includes(tab.id));
 
   return (
     <nav className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-2 sm:px-6 sticky top-[57px] z-20 shadow-xs w-full max-w-full overflow-hidden">

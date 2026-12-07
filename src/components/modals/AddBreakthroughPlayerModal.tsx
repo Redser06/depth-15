@@ -7,7 +7,7 @@ interface AddBreakthroughPlayerModalProps {
   onClose: () => void;
   positions: Position[];
   defaultPositionId?: number;
-  onAddPlayerDirect: (data: {
+  onAddPlayerDirect?: (data: {
     name: string;
     pos: number;
     rating: number;
@@ -72,7 +72,7 @@ export const AddBreakthroughPlayerModal: React.FC<AddBreakthroughPlayerModalProp
       : `${stream} breaking through in 2026.`;
 
     if (immediate) {
-      onAddPlayerDirect({
+      onAddPlayerDirect?.({
         name: name.trim(),
         pos: selectedPos,
         rating,
@@ -285,14 +285,14 @@ export const AddBreakthroughPlayerModal: React.FC<AddBreakthroughPlayerModalProp
               <span>Submit Proposal</span>
             </button>
 
-            <button
+            {onAddPlayerDirect && <button
               type="button"
               onClick={() => handleSubmit(true)}
               className="flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-extrabold bg-[#0D6938] hover:bg-emerald-800 text-white shadow-md transition cursor-pointer flex items-center justify-center gap-1.5"
             >
               <Check className="w-4 h-4" />
               <span>Add to Squad</span>
-            </button>
+            </button>}
           </div>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import { useDepthStore } from './lib/store';
+import type { useDepthStore } from './lib/store';
+import { SquadAdminView } from './components/cloud/SquadAdminView';
 import { POSITIONS } from './data/baseline2025';
 import { Header } from './components/layout/Header';
 import { Navigation, TabType } from './components/layout/Navigation';
@@ -23,8 +24,32 @@ import { AddBreakthroughPlayerModal } from './components/modals/AddBreakthroughP
 import { PlayerEntry, Position, Proposal, Province, PROVINCES } from './types/depth';
 import { Search, RotateCcw, ArrowRightLeft, UserPlus, BookOpen, ArrowRight, AlertCircle } from 'lucide-react';
 
-export const App: React.FC = () => {
-  const store = useDepthStore();
+type DemoStore = ReturnType<typeof useDepthStore>;
+// Shared mode saves in the background, so these two return nothing there.
+type AppStore = Omit<DemoStore, 'createProposal' | 'addPlayer'> & {
+  createProposal: (...args: Parameters<DemoStore['createProposal']>) => void;
+  addPlayer: (...args: Parameters<DemoStore['addPlayer']>) => void;
+};
+
+interface AppProps {
+  store: AppStore;
+  /** Present when the app is running against the shared group. */
+  shared?: {
+    inviteCode: string;
+    quorum: number;
+    savePlayers: (players: PlayerEntry[]) => void;
+    signOut: () => void;
+  };
+}
+
+export const App: React.FC<AppProps> = ({ store, shared }) => {
+  const canEditSquad = !shared || store.activeMember.role === 'owner';
+  // The blog is still stored per device, so it is hidden from the shared group.
+  const hiddenTabs: TabType[] = [
+    ...(shared ? (['blog'] as TabType[]) : []),
+    ...(shared && canEditSquad ? [] : (['squad'] as TabType[])),
+    ...(canEditSquad ? [] : (['rebase'] as TabType[])),
+  ];
 
   const [currentTab, setCurrentTab] = useState<TabType>('chart');
   const [selectedPosId, setSelectedPosId] = useState<number>(10); // Default to Fly-Half (10) for pub debate
@@ -140,6 +165,8 @@ export const App: React.FC = () => {
         activeMember={store.activeMember}
         members={store.members}
         onSelectMember={store.setActiveMemberId}
+        onSignOut={shared?.signOut}
+        canRebase={canEditSquad}
         groupCode={store.groupCode}
         rebaseSession={store.rebaseSession}
         darkMode={store.darkMode}
@@ -156,6 +183,7 @@ export const App: React.FC = () => {
         contestedCount={contestedPlayers.length}
         isRebaseOpen={store.rebaseSession.isOpen}
         blogPostsCount={store.blogPosts.length}
+        hiddenTabs={hiddenTabs}
       />
 
       {/* Main Content Area */}
@@ -195,7 +223,7 @@ export const App: React.FC = () => {
             />
 
             {/* Clubhouse Blog Featured Teaser Strip */}
-            {store.blogPosts[0] && (
+            {!shared && store.blogPosts[0] && (
               <div className="rounded-2xl bg-gradient-to-r from-[#073A1E] via-[#0D6938] to-emerald-800 text-white px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
                 <div className="flex items-start sm:items-center gap-2.5 min-w-0">
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-400 text-slate-950 shrink-0">
@@ -453,7 +481,7 @@ export const App: React.FC = () => {
               positions={POSITIONS}
               onVote={store.castVote}
               onComment={store.addComment}
-              onResolveManually={store.manuallyResolveProposal}
+              onResolveManually={canEditSquad ? store.manuallyResolveProposal : undefined}
               onOpenCreateModal={() => {
                 setProposalTargetPlayer(undefined);
                 setProposalTargetPosition(undefined);
@@ -461,6 +489,19 @@ export const App: React.FC = () => {
               }}
             />
           </div>
+        )}
+
+        {/* OWNER SQUAD ADMIN */}
+        {currentTab === 'squad' && shared && canEditSquad && (
+          <SquadAdminView
+            players={store.players}
+            positions={POSITIONS}
+            members={store.members}
+            inviteCode={shared.inviteCode}
+            quorum={shared.quorum}
+            onSavePlayers={shared.savePlayers}
+            onAddPlayer={() => handleOpenBreakthrough()}
+          />
         )}
 
         {/* CONTESTED TABLE VIEW */}
@@ -540,15 +581,15 @@ export const App: React.FC = () => {
           <span>🏉 <strong>Depth 15</strong></span>
           <span>·</span>
           <span>Ireland Rugby Squad Consensus</span>
-          <span>·</span>
-          <button
+          {!shared && <span>·</span>}
+          {!shared && <button
             onClick={store.resetAllToBaseline}
             className="flex items-center gap-1 text-slate-400 hover:text-red-500 transition underline decoration-dotted"
             title="Reset demo data to 2025 immutable baseline"
           >
             <RotateCcw className="w-3 h-3" />
             <span>Reset Demo Baseline</span>
-          </button>
+          </button>}
         </div>
         <p className="text-[11px] text-slate-400 max-w-xl mx-auto">
           Ratings reflect international test performance, European minutes, Lions selection, and current squad readiness. Depth Score decays 35/25/20/13/7% across ranked contenders.
@@ -571,7 +612,7 @@ export const App: React.FC = () => {
         onClose={() => setIsTransferModalOpen(false)}
         player={transferTargetPlayer}
         allPlayers={store.players}
-        onTransferDirect={store.transferPlayer}
+        onTransferDirect={canEditSquad ? store.transferPlayer : undefined}
         onProposeTransfer={(data) => {
           store.createProposal({
             type: 'transfer',
@@ -590,7 +631,7 @@ export const App: React.FC = () => {
         onClose={() => setIsBreakthroughModalOpen(false)}
         positions={POSITIONS}
         defaultPositionId={breakthroughDefaultPosId}
-        onAddPlayerDirect={store.addPlayer}
+        onAddPlayerDirect={canEditSquad ? store.addPlayer : undefined}
         onProposePlayer={store.createProposal}
       />
 

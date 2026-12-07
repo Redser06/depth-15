@@ -4,6 +4,7 @@ import { BASELINE_PLAYERS, IMMUTABLE_2025_SNAPSHOT, POSITIONS } from '../data/ba
 import { DEFAULT_MEMBERS, DEFAULT_GROUP_CODE } from '../data/defaultMembers';
 import { INITIAL_BLOG_POSTS } from '../data/initialBlogPosts';
 import { evaluateProposal } from './consensusEngine';
+import { applyRebase } from './squad';
 import { resolveStartingXV } from './selectionRules';
 import { groupPlayersByPosition } from './depthCalc';
 import { generateConsensusDigestPost } from './blogGenerator';
@@ -761,57 +762,7 @@ export function useDepthStore() {
   }, []);
 
   const completeRebaseSignoff = useCallback((versionTitle: string, notes?: string) => {
-    // 1. Apply Gate 1 Attrition
-    let updated = [...players];
-    Object.entries(rebaseSession.gate1Attrition).forEach(([name, decision]) => {
-      if (decision.action !== 'keep') {
-        updated = updated.map(p => {
-          if (p.name.toLowerCase() === name.toLowerCase()) {
-            return {
-              ...p,
-              status: decision.action === 'retire' ? 'retired' : 'ineligible',
-              statusReason: decision.reason ?? 'Season re-base attrition',
-            };
-          }
-          return p;
-        });
-      }
-    });
-
-    // 2. Add Gate 2 Entrants
-    rebaseSession.gate2Entrants.forEach(entrant => {
-      const exists = updated.some(p => p.name.toLowerCase() === entrant.name.toLowerCase() && p.pos === entrant.pos);
-      if (!exists) {
-        const newPlayer: PlayerEntry = {
-          id: `p-${entrant.pos}-${entrant.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}`,
-          name: entrant.name,
-          pos: entrant.pos,
-          rating: entrant.rating,
-          secondary: false,
-          province: entrant.province,
-          uncapped: entrant.uncapped,
-          status: 'active',
-          lastReviewed: '2026-27 Season Re-base',
-          spread: {
-            min: entrant.rating - 2,
-            max: entrant.rating + 2,
-            stdDev: 1.5,
-            voteCount: 5,
-          },
-          isContested: false,
-          disputeCount: 0,
-        };
-        updated.push(newPlayer);
-      }
-    });
-
-    // 3. Mark Gate 3 positions as rolled over if not modified
-    updated = updated.map(p => {
-      if (!p.rolledOver && p.status === 'active') {
-        return { ...p, rolledOver: true, lastReviewed: '2026-27.0 Re-base' };
-      }
-      return p;
-    });
+    const updated = applyRebase(players, rebaseSession);
 
     // Purge any retired or ineligible players from starter assignments
     const inactiveNames = new Set(

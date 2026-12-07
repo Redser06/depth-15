@@ -41,7 +41,7 @@ export const ProposalList: React.FC<ProposalListProps> = ({
             <span>Squad Debates &amp; Votes</span>
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Every rating change must be argued and voted on. Quorum is 50%; resolution is the median counter-value.
+            Every rating change must be argued and voted on. A debate settles once enough votes are in; the rating is the median.
           </p>
         </div>
 

@@ -77,7 +77,7 @@
 
 ## Technical Stack & Scripts
 
-- **Architecture:** 100% Firebase Hosting + Client-Consensus State Engine
+- **Architecture:** Firebase Hosting, with an optional shared group on Firebase Auth + Firestore ([set-up guide](docs/SHARED_SETUP.md))
 - **Framework:** React 18 + TypeScript + Vite
 - **Styling:** Tailwind CSS + Lucide Icons + Canvas Confetti
 - **Gestures:** `@dnd-kit/core` & `@dnd-kit/sortable` (TouchSensor & MouseSensor)

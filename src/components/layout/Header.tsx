@@ -12,6 +12,8 @@ interface HeaderProps {
   onToggleDarkMode: () => void;
   onOpenRules: () => void;
   onOpenRebase: () => void;
+  onSignOut?: () => void;
+  canRebase?: boolean;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -24,11 +26,13 @@ export const Header: React.FC<HeaderProps> = ({
   onToggleDarkMode,
   onOpenRules,
   onOpenRebase,
+  onSignOut,
+  canRebase = true,
 }) => {
   const [copied, setCopied] = useState(false);
 
   const handleCopyCode = () => {
-    navigator.clipboard.writeText(`https://depth15.app/join?code=${groupCode}`);
+    navigator.clipboard.writeText(`${window.location.origin}/?code=${groupCode}`);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -62,7 +66,7 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Action Controls */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           {/* Re-Base status pill */}
-          {rebaseSession.isOpen ? (
+          {!canRebase ? null : rebaseSession.isOpen ? (
             <button
               onClick={onOpenRebase}
               className="flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700 animate-pulse"
@@ -82,7 +86,7 @@ export const Header: React.FC<HeaderProps> = ({
           )}
 
           {/* Group Share Link Code */}
-          <button
+          {groupCode && <button
             onClick={handleCopyCode}
             className="flex items-center gap-1 px-2 py-1 text-xs font-mono rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition"
             title="Copy invite link with group code"
@@ -95,9 +99,20 @@ export const Header: React.FC<HeaderProps> = ({
             ) : (
               <Copy className="w-3 h-3 text-slate-400 shrink-0" />
             )}
-          </button>
+          </button>}
 
-          {/* Active Member Switcher */}
+          {/* Signed-in member (shared) or demo participant switcher */}
+          {onSignOut ? (
+            <button
+              type="button"
+              onClick={onSignOut}
+              title={`Signed in as ${activeMember.name}. Click to sign out.`}
+              className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold text-white shrink-0 cursor-pointer"
+              style={{ backgroundColor: activeMember.color }}
+            >
+              {activeMember.initials}
+            </button>
+          ) : (
           <div className="relative flex items-center">
             <div className="flex items-center gap-1 px-1.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm max-w-[130px] xs:max-w-[170px] sm:max-w-none">
               <div
@@ -120,6 +135,7 @@ export const Header: React.FC<HeaderProps> = ({
               </select>
             </div>
           </div>
+          )}
 
           {/* Rules Modal Button */}
           <button
